@@ -14,10 +14,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,47 +50,36 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryScreen(
-    // category: ResellFilter.FilterCategory,
+    onExit: () -> Unit,
     categoryViewModel: CategoryViewModel = hiltViewModel(),
-    onExit: () -> Unit
 ) {
     val uiState = categoryViewModel.collectUiStateValue()
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val coroutineScope = rememberCoroutineScope()
-
-    // Initially apply the category to the filter
-//    if (uiState.filter.categoriesSelected != listOf(category)) {
-//        categoryViewModel.onFilterChanged(uiState.filter.copy(categoriesSelected = listOf(category)))
-//    }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
     CategoryScreenContent(
         loadedState = uiState.loadedState,
-        category = uiState.filter.categoriesSelected.firstOrNull()
-            ?: ResellFilter.FilterCategory.OTHER,
-        onSearchPressed = categoryViewModel::onSearchPressed,
-        onFilter = {
-            coroutineScope.launch {
-                sheetState.show()
-            }
-        },
-        sheetState = sheetState,
+        category = uiState.category,
+        listings = uiState.listings,
         filter = uiState.filter,
+        showFilterSheet = showFilterSheet,
+        sheetState = sheetState,
+        onSearchPressed = categoryViewModel::onSearchPressed,
+        onFilter = { showFilterSheet = true },
         onFilterChanged = {
             categoryViewModel.onFilterChanged(it)
             coroutineScope.launch {
                 sheetState.hide()
+            }.invokeOnCompletion {
+                if (!sheetState.isVisible) showFilterSheet = false
             }
         },
-        listings = uiState.listings,
-        bottomLoading = uiState.bottomLoading,
         onListingPressed = categoryViewModel::onListingPressed,
-        onScrollBottom = categoryViewModel::onScrollBottom,
-        onDismissRequest = {
-            coroutineScope.launch {
-                sheetState.hide()
-            }
-        },
+        onDismissRequest = { showFilterSheet = false },
         onExit = onExit,
+        bottomLoading = uiState.bottomLoading,
+        onScrollBottom = categoryViewModel::onScrollBottom,
     )
 }
 
@@ -94,17 +88,18 @@ fun CategoryScreen(
 private fun CategoryScreenContent(
     loadedState: ResellApiState,
     category: ResellFilter.FilterCategory,
+    listings: List<ListingUi>,
+    filter: ResellFilter,
+    showFilterSheet: Boolean,
+    sheetState: SheetState,
     onSearchPressed: () -> Unit,
     onFilter: () -> Unit,
-    sheetState: SheetState,
-    filter: ResellFilter,
     onFilterChanged: (ResellFilter) -> Unit,
-    listings: List<ListingUi>,
-    bottomLoading: Boolean = false,
     onListingPressed: (Listing) -> Unit,
-    onScrollBottom: () -> Unit = {},
     onDismissRequest: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    bottomLoading: Boolean = false,
+    onScrollBottom: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxSize()
@@ -145,9 +140,10 @@ private fun CategoryScreenContent(
 
             ResellApiState.Error -> {}
         }
-        if (sheetState.isVisible) {
+        if (showFilterSheet) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
+                sheetState = sheetState,
                 contentWindowInsets = { WindowInsets.statusBars }
             ) {
                 FilterBottomSheet(
@@ -185,15 +181,16 @@ private fun EmptyState() {
 @Composable
 private fun CategoryScreenPreview() = ResellPreview {
     CategoryScreenContent(
+        loadedState = ResellApiState.Success,
         category = ResellFilter.FilterCategory.CLOTHING,
+        listings = emptyList(),
+        filter = ResellFilter(categoriesSelected = listOf(ResellFilter.FilterCategory.CLOTHING)),
+        showFilterSheet = false,
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
         onSearchPressed = {},
         onFilter = {},
-        sheetState = rememberModalBottomSheetState(),
-        filter = ResellFilter(categoriesSelected = listOf(ResellFilter.FilterCategory.CLOTHING)),
         onFilterChanged = {},
-        listings = emptyList(),
         onListingPressed = {},
-        loadedState = ResellApiState.Success,
         onDismissRequest = {},
         onExit = {},
     )
