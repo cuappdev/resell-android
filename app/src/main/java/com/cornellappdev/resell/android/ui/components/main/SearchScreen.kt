@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cornellappdev.resell.android.R
@@ -27,6 +28,7 @@ import com.cornellappdev.resell.android.model.classes.ResellApiResponse
 import com.cornellappdev.resell.android.ui.components.global.ResellListingsScroll
 import com.cornellappdev.resell.android.ui.components.global.ResellLoadingListingScroll
 import com.cornellappdev.resell.android.ui.components.global.ResellTextEntry
+import com.cornellappdev.resell.android.ui.components.global.ListingUi
 import com.cornellappdev.resell.android.util.UIEvent
 import com.cornellappdev.resell.android.util.clickableNoIndication
 import com.cornellappdev.resell.android.util.defaultHorizontalPadding
@@ -37,7 +39,7 @@ fun SearchScreen(
     onQueryChanged: (String) -> Unit,
     onExit: () -> Unit,
     onListingPressed: (Listing) -> Unit,
-    listings: ResellApiResponse<List<Listing>>,
+    listings: ResellApiResponse<List<ListingUi>>,
     placeholder: String,
     focusKeyboard: UIEvent<Unit>?
 ) {
@@ -87,7 +89,7 @@ private fun SearchHeader(
     query: String = "",
     onQueryChanged: (String) -> Unit = {},
     onExit: () -> Unit = {},
-    placeholder: String = "Search...",
+    placeholder: String = stringResource(R.string.search_placeholder),
     focusRequester: FocusRequester? = null,
 ) {
     val fallbackFocusRequester = remember { FocusRequester() }
@@ -111,7 +113,7 @@ private fun SearchHeader(
 
         Icon(
             painter = painterResource(R.drawable.ic_exit),
-            contentDescription = "exit",
+            contentDescription = stringResource(R.string.cd_exit),
             modifier = Modifier
                 .wrapContentWidth()
                 .padding(start = 16.dp)

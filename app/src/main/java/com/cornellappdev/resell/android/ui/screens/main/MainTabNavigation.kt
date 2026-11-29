@@ -24,16 +24,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.cornellappdev.resell.android.R
+import com.cornellappdev.resell.android.model.classes.ResellFilter
 import com.cornellappdev.resell.android.ui.components.main.PostFloatingActionButton
 import com.cornellappdev.resell.android.ui.components.nav.NavBar
 import com.cornellappdev.resell.android.ui.screens.main.ResellMainScreen.Home.toResellMainScreen
 import com.cornellappdev.resell.android.util.closeApp
+import com.cornellappdev.resell.android.util.popBackStackSafely
 import com.cornellappdev.resell.android.viewmodel.navigation.MainNavigationViewModel
 import kotlinx.serialization.Serializable
 
@@ -83,23 +87,21 @@ fun MainTabNavigation(
             composable<ResellMainScreen.Home> {
                 HomeScreen(
                     onSavedPressed = { mainNav.navigate(ResellMainScreen.Bookmarks) },
-                    onFromSearchPressed = { mainNav.navigate(ResellMainScreen.FromSearch) },
-                    onFromPurchasePressed = { mainNav.navigate(ResellMainScreen.FromPurchases) },
                     setNavBarShown = {
                         navBarShown.value = it
                     },
                     onCategoryPressed = { category ->
-                        mainNav.navigate(ResellMainScreen.ByCategory(category.name))
+                        mainNav.navigate(ResellMainScreen.ByCategory(category))
                     },
                 )
             }
 
-            composable<ResellMainScreen.ByCategory> { backStackEntry ->
-                CategoryScreen(onExit = mainNav::popBackStack)
+            composable<ResellMainScreen.ByCategory> {
+                CategoryScreen(onExit = { mainNav.popBackStackSafely() })
             }
 
             composable<ResellMainScreen.Bookmarks> {
-                SavedScreen()
+                SavedScreen(onExit = { mainNav.popBackStackSafely() })
             }
 
             composable<ResellMainScreen.Messages> {
@@ -176,7 +178,7 @@ private fun BoxScope.FloatingActionContent(
         contentAlignment = Alignment.BottomEnd
     ) {
         PostFloatingActionButton(
-            contentDescription = "New listing",
+            contentDescription = stringResource(R.string.nav_cd_new_listing),
             onClick = onPostClick,
         )
     }
@@ -189,7 +191,7 @@ sealed class ResellMainScreen {
     data object Home : ResellMainScreen()
 
     @Serializable
-    data class ByCategory(val category: String) : ResellMainScreen()
+    data class ByCategory(val category: ResellFilter.FilterCategory) : ResellMainScreen()
 
     @Serializable
     data object Bookmarks : ResellMainScreen()

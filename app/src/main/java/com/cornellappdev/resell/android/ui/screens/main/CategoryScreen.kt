@@ -2,7 +2,6 @@ package com.cornellappdev.resell.android.ui.screens.main
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,21 +10,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -33,13 +35,14 @@ import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.model.classes.Listing
 import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.model.classes.ResellFilter
+import com.cornellappdev.resell.android.ui.components.global.ListingUi
+import com.cornellappdev.resell.android.ui.components.global.ResellHeader
 import com.cornellappdev.resell.android.ui.components.global.ResellListingsScroll
 import com.cornellappdev.resell.android.ui.components.global.ResellLoadingListingScroll
 import com.cornellappdev.resell.android.ui.components.main.FilterBottomSheet
 import com.cornellappdev.resell.android.ui.components.main.ResellSearchBar
 import com.cornellappdev.resell.android.ui.theme.ResellPreview
 import com.cornellappdev.resell.android.ui.theme.Style
-import com.cornellappdev.resell.android.ui.theme.Style.heading3
 import com.cornellappdev.resell.android.util.defaultHorizontalPadding
 import com.cornellappdev.resell.android.viewmodel.main.CategoryViewModel
 import kotlinx.coroutines.launch
@@ -47,47 +50,36 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryScreen(
-    // category: ResellFilter.FilterCategory,
+    onExit: () -> Unit,
     categoryViewModel: CategoryViewModel = hiltViewModel(),
-    onExit: () -> Unit
 ) {
     val uiState = categoryViewModel.collectUiStateValue()
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val coroutineScope = rememberCoroutineScope()
-
-    // Initially apply the category to the filter
-//    if (uiState.filter.categoriesSelected != listOf(category)) {
-//        categoryViewModel.onFilterChanged(uiState.filter.copy(categoriesSelected = listOf(category)))
-//    }
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
     CategoryScreenContent(
         loadedState = uiState.loadedState,
-        category = uiState.filter.categoriesSelected.firstOrNull()
-            ?: ResellFilter.FilterCategory.OTHER,
-        onSearchPressed = categoryViewModel::onSearchPressed,
-        onFilter = {
-            coroutineScope.launch {
-                sheetState.show()
-            }
-        },
-        sheetState = sheetState,
+        category = uiState.category,
+        listings = uiState.listings,
         filter = uiState.filter,
+        showFilterSheet = showFilterSheet,
+        sheetState = sheetState,
+        onSearchPressed = categoryViewModel::onSearchPressed,
+        onFilter = { showFilterSheet = true },
         onFilterChanged = {
             categoryViewModel.onFilterChanged(it)
             coroutineScope.launch {
                 sheetState.hide()
+            }.invokeOnCompletion {
+                if (!sheetState.isVisible) showFilterSheet = false
             }
         },
-        listings = uiState.listings,
-        bottomLoading = uiState.bottomLoading,
         onListingPressed = categoryViewModel::onListingPressed,
-        onScrollBottom = categoryViewModel::onScrollBottom,
-        onDismissRequest = {
-            coroutineScope.launch {
-                sheetState.hide()
-            }
-        },
+        onDismissRequest = { showFilterSheet = false },
         onExit = onExit,
+        bottomLoading = uiState.bottomLoading,
+        onScrollBottom = categoryViewModel::onScrollBottom,
     )
 }
 
@@ -96,26 +88,27 @@ fun CategoryScreen(
 private fun CategoryScreenContent(
     loadedState: ResellApiState,
     category: ResellFilter.FilterCategory,
+    listings: List<ListingUi>,
+    filter: ResellFilter,
+    showFilterSheet: Boolean,
+    sheetState: SheetState,
     onSearchPressed: () -> Unit,
     onFilter: () -> Unit,
-    sheetState: SheetState,
-    filter: ResellFilter,
     onFilterChanged: (ResellFilter) -> Unit,
-    listings: List<Listing>,
-    bottomLoading: Boolean = false,
     onListingPressed: (Listing) -> Unit,
-    onScrollBottom: () -> Unit = {},
     onDismissRequest: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    bottomLoading: Boolean = false,
+    onScrollBottom: () -> Unit = {},
 ) {
     Column(
-        modifier = Modifier
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .fillMaxSize()
+        modifier = Modifier.fillMaxSize()
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
-        Header(category, onExit)
-        Spacer(modifier = Modifier.height(32.dp))
+        ResellHeader(
+            title = category.label,
+            onBackClick = onExit,
+        )
+        Spacer(modifier = Modifier.height(20.dp))
         Row(
             modifier = Modifier
                 .defaultHorizontalPadding()
@@ -126,7 +119,7 @@ private fun CategoryScreenContent(
             ResellSearchBar(onClick = onSearchPressed, modifier = Modifier.weight(1f))
             Icon(
                 painter = painterResource(R.drawable.ic_filter),
-                contentDescription = "Filter",
+                contentDescription = stringResource(R.string.cd_filter),
                 modifier = Modifier.clickable(onClick = onFilter)
             )
         }
@@ -147,9 +140,10 @@ private fun CategoryScreenContent(
 
             ResellApiState.Error -> {}
         }
-        if (sheetState.isVisible) {
+        if (showFilterSheet) {
             ModalBottomSheet(
                 onDismissRequest = onDismissRequest,
+                sheetState = sheetState,
                 contentWindowInsets = { WindowInsets.statusBars }
             ) {
                 FilterBottomSheet(
@@ -171,34 +165,14 @@ private fun EmptyState() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "No results",
+            text = stringResource(R.string.search_no_results),
             style = Style.heading2
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Try again",
+            text = stringResource(R.string.search_try_again),
             style = Style.body1.copy(color = Color.Gray)
         )
-    }
-}
-
-@Composable
-private fun Header(category: ResellFilter.FilterCategory, onExit: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .defaultHorizontalPadding()
-            .fillMaxWidth(),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                text = category.label,
-                style = heading3
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Back",
-            modifier = Modifier.clickable { onExit() })
     }
 }
 
@@ -207,15 +181,16 @@ private fun Header(category: ResellFilter.FilterCategory, onExit: () -> Unit) {
 @Composable
 private fun CategoryScreenPreview() = ResellPreview {
     CategoryScreenContent(
+        loadedState = ResellApiState.Success,
         category = ResellFilter.FilterCategory.CLOTHING,
+        listings = emptyList(),
+        filter = ResellFilter(categoriesSelected = listOf(ResellFilter.FilterCategory.CLOTHING)),
+        showFilterSheet = false,
+        sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
         onSearchPressed = {},
         onFilter = {},
-        sheetState = rememberModalBottomSheetState(),
-        filter = ResellFilter(categoriesSelected = listOf(ResellFilter.FilterCategory.CLOTHING)),
         onFilterChanged = {},
-        listings = emptyList(),
         onListingPressed = {},
-        loadedState = ResellApiState.Success,
         onDismissRequest = {},
         onExit = {},
     )

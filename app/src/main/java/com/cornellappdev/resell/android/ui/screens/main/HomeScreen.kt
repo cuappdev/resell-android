@@ -1,5 +1,6 @@
 package com.cornellappdev.resell.android.ui.screens.main
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,22 +37,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,11 +58,12 @@ import androidx.compose.ui.unit.offset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.model.classes.Listing
-import com.cornellappdev.resell.android.model.classes.ResellApiResponse
 import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.model.classes.ResellFilter
 import com.cornellappdev.resell.android.model.classes.UserInfo
 import com.cornellappdev.resell.android.ui.components.global.DetectListEndReached
+import com.cornellappdev.resell.android.ui.components.global.ImageState
+import com.cornellappdev.resell.android.ui.components.global.ListingUi
 import com.cornellappdev.resell.android.ui.components.global.resellListingScroll
 import com.cornellappdev.resell.android.ui.components.global.resellLoadingListingScroll
 import com.cornellappdev.resell.android.ui.components.main.EmptySavedComponent
@@ -85,8 +83,6 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     homeViewModel: HomeViewModel = hiltViewModel(),
     onSavedPressed: () -> Unit,
-    onFromSearchPressed: () -> Unit,
-    onFromPurchasePressed: () -> Unit,
     setNavBarShown: (Boolean) -> Unit,
     onCategoryPressed: (ResellFilter.FilterCategory) -> Unit
 ) {
@@ -113,18 +109,13 @@ fun HomeScreen(
         onCategoryPressed = onCategoryPressed,
         onSearchPressed = homeViewModel::onSearchPressed,
         savedListings = homeUiState.savedListings,
-        fromSearchedListings = homeUiState.fromSearchListings,
         onNotifPressed = homeViewModel::onNotifPressed,
         onSavedPressed = onSavedPressed,
-        onFromSearchPressed = onFromSearchPressed,
-        onFromPurchasePressed = onFromPurchasePressed,
         loadedState = homeUiState.loadedState,
         filteredListings = homeUiState.listings,
         onListingPressed = homeViewModel::onListingPressed,
         bottomLoading = homeUiState.bottomLoading,
         onScrollBottom = homeViewModel::onScrollBottom,
-        savedImagesResponses = homeUiState.savedImageResponses,
-        searchedImageResponses = homeUiState.searchedImageResponses,
         onDismissRequest = {
             coroutineScope.launch {
                 sheetState.hide()
@@ -143,18 +134,13 @@ private fun HomeScreenHelper(
     onCategoryPressed: (ResellFilter.FilterCategory) -> Unit,
     onSearchPressed: () -> Unit,
     onNotifPressed: () -> Unit,
-    savedListings: List<Listing>,
-    fromSearchedListings: List<Listing>,
+    savedListings: List<ListingUi>,
     onSavedPressed: () -> Unit,
-    onFromSearchPressed: () -> Unit,
-    onFromPurchasePressed: () -> Unit,
     loadedState: ResellApiState,
-    filteredListings: List<Listing>,
+    filteredListings: List<ListingUi>,
     onListingPressed: (Listing) -> Unit,
     bottomLoading: Boolean = false,
     onScrollBottom: () -> Unit = {},
-    savedImagesResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
-    searchedImageResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
     onDismissRequest: () -> Unit
 ) {
     Column(
@@ -174,19 +160,14 @@ private fun HomeScreenHelper(
 
         MainContent(
             savedListings = savedListings,
-            fromSearchedListings = fromSearchedListings,
             onSavedPressed = onSavedPressed,
-            onFromSearchPressed = onFromSearchPressed,
-            onFromPurchasePressed = onFromPurchasePressed,
             onFilterPressed = onFilterPressed,
             onCategoryPressed = onCategoryPressed,
             loadedState = loadedState,
             filteredListings = filteredListings,
             onListingPressed = onListingPressed,
             bottomLoading = bottomLoading,
-            onScrollBottom = onScrollBottom,
-            savedImagesResponses = savedImagesResponses,
-            searchedImageResponses = searchedImageResponses
+            onScrollBottom = onScrollBottom
         )
     }
     if (sheetState.isVisible) {
@@ -225,12 +206,12 @@ private fun HomeHeader(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_search),
-                    contentDescription = "Search Icon",
+                    contentDescription = stringResource(R.string.cd_search_icon),
                     modifier = Modifier.clickable(onClick = onSearchPressed)
                 )
                 Icon(
                     painter = painterResource(R.drawable.bell),
-                    contentDescription = "Notifications",
+                    contentDescription = stringResource(R.string.notifications),
                     modifier = Modifier.clickable(onClick = onNotifPressed)
                 )
             }
@@ -240,20 +221,15 @@ private fun HomeHeader(
 
 @Composable
 private fun MainContent(
-    savedListings: List<Listing>,
-    fromSearchedListings: List<Listing>,
+    savedListings: List<ListingUi>,
     onSavedPressed: () -> Unit,
-    onFromSearchPressed: () -> Unit,
-    onFromPurchasePressed: () -> Unit,
     onFilterPressed: () -> Unit,
     loadedState: ResellApiState,
     onCategoryPressed: (ResellFilter.FilterCategory) -> Unit,
-    filteredListings: List<Listing>,
+    filteredListings: List<ListingUi>,
     onListingPressed: (Listing) -> Unit,
     bottomLoading: Boolean = false,
     onScrollBottom: () -> Unit = {},
-    savedImagesResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
-    searchedImageResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
 ) {
     val preview = LocalInspectionMode.current
     val listState = rememberLazyStaggeredGridState()
@@ -272,15 +248,7 @@ private fun MainContent(
         item(span = StaggeredGridItemSpan.FullLine) {
             Spacer(Modifier.height(24.dp))
         }
-        forYou(
-            savedListings,
-            fromSearchedListings,
-            savedImagesResponses,
-            searchedImageResponses,
-            onSavedPressed,
-            onFromSearchPressed,
-            onFromPurchasePressed
-        )
+        forYou(savedListings, onSavedPressed)
         item(span = StaggeredGridItemSpan.FullLine) {
             Spacer(Modifier.height(24.dp))
         }
@@ -330,62 +298,57 @@ private fun ForceHorizontalOffset(
 
 private enum class CategoryItem(
     val image: Int,
-    val label: String,
+    @StringRes val label: Int,
     val backgroundColor: Color,
     val category: ResellFilter.FilterCategory
 ) {
     CLOTHING(
         image = R.drawable.shoes,
-        label = "Clothing",
+        label = R.string.category_clothing,
         backgroundColor = Color(0x80CA95A3),
         category = ResellFilter.FilterCategory.CLOTHING
     ),
     BOOKS(
         image = R.drawable.books,
-        label = "Books",
+        label = R.string.category_books,
         backgroundColor = Color(0x80316054),
         category = ResellFilter.FilterCategory.BOOKS,
     ),
     SCHOOL(
         image = R.drawable.pencilcase,
-        label = "School",
+        label = R.string.category_school,
         backgroundColor = Color(0x80A4B7AB),
         category = ResellFilter.FilterCategory.SCHOOL
     ),
     ELECTRONICS(
         image = R.drawable.airpods_max,
-        label = "Electronics",
+        label = R.string.category_electronics,
         backgroundColor = Color(0x80D795AB),
         category = ResellFilter.FilterCategory.ELECTRONICS
     ),
     HANDMADE(
         image = R.drawable.color_palette,
-        label = "Handmade",
+        label = R.string.category_handmade,
         backgroundColor = Color(0x80E3B570),
         category = ResellFilter.FilterCategory.HANDMADE
     ),
     SPORTS(
         image = R.drawable.football,
-        label = "Sports & Outdoors",
+        label = R.string.category_sports_outdoors,
         backgroundColor = Color(0x8073A2AB),
         category = ResellFilter.FilterCategory.SPORTS
     ),
     OTHER(
         image = R.drawable.gift,
-        label = "Other",
+        label = R.string.category_other,
         backgroundColor = Color(0x80E2B56E),
         category = ResellFilter.FilterCategory.OTHER
     )
 }
 
 private fun LazyStaggeredGridScope.forYou(
-    savedListings: List<Listing>,
-    fromSearchedListings: List<Listing>,
-    savedImagesResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
-    searchedImageResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
-    onSavedPressed: () -> Unit,
-    onFromSearchPressed: () -> Unit,
-    onFromPurchasePressed: () -> Unit
+    savedListings: List<ListingUi>,
+    onSavedPressed: () -> Unit
 ) {
     item(span = StaggeredGridItemSpan.FullLine) {
         Row(
@@ -393,7 +356,7 @@ private fun LazyStaggeredGridScope.forYou(
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = "For You", style = Style.heading3)
+            Text(text = stringResource(R.string.home_for_you), style = Style.heading3)
         }
     }
     item(span = StaggeredGridItemSpan.FullLine) {
@@ -401,16 +364,7 @@ private fun LazyStaggeredGridScope.forYou(
     }
     item(span = StaggeredGridItemSpan.FullLine) {
         ForceHorizontalOffset(offset = Padding.leftRight) { _ ->
-            ForYouRow(
-                Modifier,
-                savedListings,
-                fromSearchedListings,
-                savedImagesResponses,
-                searchedImageResponses,
-                onSavedPressed,
-                onFromSearchPressed,
-                onFromPurchasePressed
-            )
+            ForYouRow(Modifier, savedListings, onSavedPressed)
         }
     }
 }
@@ -422,7 +376,7 @@ private fun LazyStaggeredGridScope.shopByCategory(onCategoryPressed: (ResellFilt
                 .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = "Shop by Category", style = Style.heading3)
+            Text(text = stringResource(R.string.home_shop_by_category), style = Style.heading3)
         }
     }
     item(span = StaggeredGridItemSpan.FullLine) {
@@ -438,25 +392,17 @@ private fun LazyStaggeredGridScope.shopByCategory(onCategoryPressed: (ResellFilt
 @Composable
 private fun ForYouRow(
     modifier: Modifier,
-    savedListings: List<Listing>,
-    searchedListings: List<Listing>,
-    savedImagesResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
-    searchedImageResponses: List<MutableState<ResellApiResponse<ImageBitmap>>>,
-    onSavedPressed: () -> Unit,
-    onFromSearchPressed: () -> Unit,
-    onFromPurchasePressed: () -> Unit
+    savedListings: List<ListingUi>,
+    onSavedPressed: () -> Unit
 ) {
     val isPreview = LocalInspectionMode.current
     val placeholder = painterResource(R.drawable.ic_appdev)
 
-    val savedImages = List(savedListings.size) { index ->
+    val savedImages = savedListings.map { listing ->
         if (isPreview) {
             placeholder
         } else {
-            when (val response = savedImagesResponses[index].value) {
-                is ResellApiResponse.Success -> BitmapPainter(response.data)
-                else -> null
-            }
+            (listing.image as? ImageState.Loaded)?.let { BitmapPainter(it.bitmap) }
         }
     }
 
@@ -476,7 +422,7 @@ private fun ForYouRow(
 
             item {
                 ForYouComponent(
-                    text = "Your saved items",
+                    text = stringResource(R.string.home_your_saved_items),
                     amount = savedListings.size,
                     images = savedImages,
                     onClick = onSavedPressed,
@@ -518,7 +464,7 @@ private fun CategoryRow(
                 ) {
                     Image(
                         painter = painterResource(category.image),
-                        contentDescription = category.label,
+                        contentDescription = stringResource(category.label),
                         modifier = Modifier
                             .width(57.dp)
                             .height(57.dp),
@@ -526,7 +472,7 @@ private fun CategoryRow(
                     )
                 }
                 Text(
-                    text = category.label, style = Style.title4,
+                    text = stringResource(category.label), style = Style.title4,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -538,7 +484,7 @@ private fun CategoryRow(
 
 private fun LazyStaggeredGridScope.recentListings(
     loadedState: ResellApiState,
-    filteredListings: List<Listing>,
+    filteredListings: List<ListingUi>,
     onListingPressed: (Listing) -> Unit,
     bottomLoading: Boolean = false,
     onFilter: () -> Unit,
@@ -549,10 +495,10 @@ private fun LazyStaggeredGridScope.recentListings(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "Recent Listings", style = Style.heading3)
+            Text(text = stringResource(R.string.home_recent_listings), style = Style.heading3)
             Icon(
                 painter = painterResource(R.drawable.ic_filter),
-                contentDescription = "Filter",
+                contentDescription = stringResource(R.string.cd_filter),
                 modifier = Modifier.clickable(onClick = onFilter),
                 tint = Secondary,
             )
@@ -621,21 +567,14 @@ private fun HomeScreenPreview() = ResellPreview {
         onFilterChanged = {},
         sheetState = rememberModalBottomSheetState(),
         onSearchPressed = {},
-        savedListings = List(5) { dumbListing },
+        savedListings = List(5) { ListingUi(dumbListing, ImageState.Loading) },
         onSavedPressed = {},
         onNotifPressed = {},
-        onFromSearchPressed = {},
-        onFromPurchasePressed = {},
         loadedState = ResellApiState.Loading,
-        filteredListings = List(10) { dumbListing },
+        filteredListings = List(10) { ListingUi(dumbListing, ImageState.Loading) },
         onListingPressed = {},
-        savedImagesResponses = remember {
-            List(5) { mutableStateOf(ResellApiResponse.Pending) }
-        },
         onDismissRequest = {},
         onCategoryPressed = {},
-        fromSearchedListings = emptyList(),
-        searchedImageResponses = emptyList(),
     )
 }
 
@@ -653,15 +592,10 @@ private fun SavedEmptyStatePreview() = ResellPreview {
         savedListings = emptyList(),
         onNotifPressed = { },
         onSavedPressed = { },
-        onFromSearchPressed = {},
-        onFromPurchasePressed = {},
         loadedState = ResellApiState.Loading,
-        filteredListings = List(10) { dumbListing },
+        filteredListings = List(10) { ListingUi(dumbListing, ImageState.Loading) },
         onListingPressed = {},
-        savedImagesResponses = emptyList(),
         onDismissRequest = {},
         onCategoryPressed = {},
-        fromSearchedListings = emptyList(),
-        searchedImageResponses = emptyList()
     )
 }

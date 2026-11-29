@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -68,10 +69,7 @@ private fun Content(
         ) {
             ResellHeader(
                 title = title,
-                leftPainter = R.drawable.ic_chevron_left,
-                onLeftClick = {
-                    onBackArrow()
-                }
+                onBackClick = onBackArrow,
             )
 
             Spacer(Modifier.height(36.dp))
@@ -100,7 +98,7 @@ private fun Content(
             Spacer(modifier = Modifier.height(100.dp))
         }
         ResellTextButton(
-            text = "Submit",
+            text = stringResource(R.string.submit),
             state = buttonState,
             onClick = onSubmitClick,
             modifier = Modifier

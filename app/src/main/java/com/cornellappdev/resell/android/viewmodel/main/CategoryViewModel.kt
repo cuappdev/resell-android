@@ -2,10 +2,14 @@ package com.cornellappdev.resell.android.viewmodel.main
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.cornellappdev.resell.android.domain.GetListingUisUseCase
 import com.cornellappdev.resell.android.model.classes.Listing
 import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.model.classes.ResellFilter
 import com.cornellappdev.resell.android.model.posts.ResellPostRepository
+import com.cornellappdev.resell.android.ui.components.global.ListingUi
+import com.cornellappdev.resell.android.ui.screens.main.ResellMainScreen
 import com.cornellappdev.resell.android.ui.screens.root.ResellRootRoute
 import com.cornellappdev.resell.android.viewmodel.ResellViewModel
 import com.cornellappdev.resell.android.util.ScrollPageResult
@@ -14,6 +18,8 @@ import com.cornellappdev.resell.android.viewmodel.navigation.RootNavigationRepos
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -24,36 +30,40 @@ private const val CATEGORY_PAGE_SIZE = 10
 class CategoryViewModel @Inject constructor(
     private val rootNavigationRepository: RootNavigationRepository,
     private val resellPostRepository: ResellPostRepository,
+    private val getListingUis: GetListingUisUseCase,
     savedStateHandle: SavedStateHandle,
-    ) : ResellViewModel<CategoryViewModel.CategoryUiState>(
-    initialUiState = CategoryUiState(
-        loadedState = ResellApiState.Loading,
-        listings = emptyList(),
-        filter = ResellFilter(),
-        page = 1,
-        bottomLoading = false,
-        endReached = false
-    )
+) : ResellViewModel<CategoryViewModel.CategoryUiState>(
+    initialUiState = savedStateHandle.toRoute<ResellMainScreen.ByCategory>().category.let { category ->
+        CategoryUiState(
+            category = category,
+            loadedState = ResellApiState.Loading,
+            listings = emptyList(),
+            filter = ResellFilter(categoriesSelected = listOf(category)),
+            page = 1,
+            bottomLoading = false,
+            endReached = false
+        )
+    }
 ) {
     data class CategoryUiState(
+        val category: ResellFilter.FilterCategory,
         val loadedState: ResellApiState,
-        val listings: List<Listing>,
+        val listings: List<ListingUi>,
         val filter: ResellFilter,
         val page: Int,
         val bottomLoading: Boolean,
-        val endReached: Boolean
+        val endReached: Boolean,
     )
 
     private var fetchJob: Job? = null
 
+    private val categoryListings = MutableStateFlow<List<Listing>>(emptyList())
+
     init {
-        val categoryName: String? = savedStateHandle["category"]
-        val category = categoryName?.let { ResellFilter.FilterCategory.valueOf(it) }
-        if (category != null) {
-            val initialFilter = ResellFilter(categoriesSelected = listOf(category))
-            applyMutation { copy(filter = initialFilter) }
-            getPosts(initialFilter)
+        asyncCollect(categoryListings.flatMapLatest { getListingUis(it) }) { listings ->
+            applyMutation { copy(listings = listings) }
         }
+        getPosts(uiStateFlow.value.filter)
     }
 
     fun onListingPressed(listing: Listing) {
@@ -69,17 +79,14 @@ class CategoryViewModel @Inject constructor(
     }
 
     private fun getPosts(filter: ResellFilter) {
-        // Ignore initial call which does not have the category. Avoids race condition
-        if (filter.categoriesSelected.isEmpty()) return
-
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
             try {
                 val posts =
                     resellPostRepository.getFilteredPosts(filter, page = 1, limit = CATEGORY_PAGE_SIZE)
+                categoryListings.value = posts.map { it.toListing() }
                 applyMutation {
                     copy(
-                        listings = posts.map { it.toListing() },
                         loadedState = ResellApiState.Success,
                         page = 1,
                         endReached = posts.isEmpty(),
@@ -105,17 +112,19 @@ class CategoryViewModel @Inject constructor(
         applyMutation { copy(bottomLoading = true) }
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
-            val result = fetchNextScrollPage(state.page, state.listings) { nextPage ->
+            val result = fetchNextScrollPage(state.page, categoryListings.value) { nextPage ->
                 resellPostRepository.getFilteredPosts(state.filter, page = nextPage, limit = CATEGORY_PAGE_SIZE)
             }
             when (result) {
-                is ScrollPageResult.Success -> applyMutation {
-                    copy(
-                        listings = listings + result.newListings,
-                        page = result.nextPage,
-                        endReached = result.endReached,
-                        bottomLoading = false
-                    )
+                is ScrollPageResult.Success -> {
+                    categoryListings.value += result.newListings
+                    applyMutation {
+                        copy(
+                            page = result.nextPage,
+                            endReached = result.endReached,
+                            bottomLoading = false
+                        )
+                    }
                 }
 
                 is ScrollPageResult.Error -> applyMutation { copy(bottomLoading = false) }
@@ -124,15 +133,16 @@ class CategoryViewModel @Inject constructor(
     }
 
     fun onFilterChanged(filter: ResellFilter) {
-        if (filter != uiStateFlow.value.filter) {
+        val newFilter = filter.copy(categoriesSelected = listOf(uiStateFlow.value.category))
+        if (newFilter != uiStateFlow.value.filter) {
             applyMutation {
                 copy(
-                    filter = filter,
+                    filter = newFilter,
                     loadedState = ResellApiState.Loading,
                     bottomLoading = false
                 )
             }
-            getPosts(filter)
+            getPosts(newFilter)
         }
     }
 

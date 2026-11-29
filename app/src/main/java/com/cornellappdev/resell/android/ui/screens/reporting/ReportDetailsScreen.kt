@@ -14,9 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.ui.components.global.ResellHeader
 import com.cornellappdev.resell.android.ui.components.global.ResellTextButton
 import com.cornellappdev.resell.android.ui.components.global.ResellTextEntry
@@ -36,6 +38,7 @@ fun ReportDetailsScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         Content(
+            onBackPressed = reportDetailsViewModel::onBackPressed,
             title = uiState.title,
             subtitle = uiState.reason,
             body = uiState.body,
@@ -44,7 +47,7 @@ fun ReportDetailsScreen(
         )
 
         ResellTextButton(
-            text = "Submit",
+            text = stringResource(R.string.submit),
             state = uiState.buttonState,
             onClick = {
                 reportDetailsViewModel.onSubmitPressed()
@@ -59,6 +62,7 @@ fun ReportDetailsScreen(
 @Preview
 @Composable
 private fun Content(
+    onBackPressed: () -> Unit = {},
     title: String = "title",
     subtitle: String = "subtitle",
     body: String = "body",
@@ -74,6 +78,7 @@ private fun Content(
     ) {
         ResellHeader(
             title = title,
+            onBackClick = onBackPressed,
         )
 
         Spacer(Modifier.height(24.dp))
@@ -103,7 +108,7 @@ private fun Content(
             // TODO: probably wrong max lines
             maxLines = 20,
             modifier = Modifier.defaultHorizontalPadding(),
-            placeholder = "enter feedback details..."
+            placeholder = stringResource(R.string.feedback_details_placeholder)
         )
     }
 }

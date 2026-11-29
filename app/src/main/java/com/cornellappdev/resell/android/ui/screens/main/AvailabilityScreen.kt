@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -43,8 +44,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.ui.components.availability.helper.GridSelectionType
 import com.cornellappdev.resell.android.ui.components.availability.helper.MonthCalendar
-import com.cornellappdev.resell.android.ui.components.availability.helper.dayWindowStartingAt
 import com.cornellappdev.resell.android.ui.components.availability.helper.SelectableAvailabilityGrid
+import com.cornellappdev.resell.android.ui.components.availability.helper.dayWindowStartingAt
 import com.cornellappdev.resell.android.ui.components.global.ResellHeader
 import com.cornellappdev.resell.android.ui.components.global.ResellTextButton
 import com.cornellappdev.resell.android.ui.components.global.ResellTextButtonState
@@ -109,9 +110,8 @@ fun AvailabilityScreenContent(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             ResellHeader(
-                title = "Availability",
-                leftPainter = R.drawable.ic_chevron_left,
-                onLeftClick = onBackPressed,
+                title = stringResource(R.string.availability_title),
+                onBackClick = onBackPressed,
             )
             Column(
                 modifier = Modifier
@@ -221,7 +221,7 @@ fun AvailabilityScreenContent(
         )
 
         ResellTextButton(
-            text = "Save",
+            text = stringResource(R.string.save),
             onClick = onSave,
             state = if (uiState.isLoading) ResellTextButtonState.SPINNING else ResellTextButtonState.ENABLED,
             modifier = Modifier
