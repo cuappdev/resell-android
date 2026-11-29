@@ -2,12 +2,14 @@ package com.cornellappdev.resell.android.viewmodel.main
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
 import com.cornellappdev.resell.android.domain.GetListingUisUseCase
 import com.cornellappdev.resell.android.model.classes.Listing
 import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.model.classes.ResellFilter
 import com.cornellappdev.resell.android.model.posts.ResellPostRepository
 import com.cornellappdev.resell.android.ui.components.global.ListingUi
+import com.cornellappdev.resell.android.ui.screens.main.ResellMainScreen
 import com.cornellappdev.resell.android.ui.screens.root.ResellRootRoute
 import com.cornellappdev.resell.android.viewmodel.ResellViewModel
 import com.cornellappdev.resell.android.util.ScrollPageResult
@@ -30,17 +32,21 @@ class CategoryViewModel @Inject constructor(
     private val resellPostRepository: ResellPostRepository,
     private val getListingUis: GetListingUisUseCase,
     savedStateHandle: SavedStateHandle,
-    ) : ResellViewModel<CategoryViewModel.CategoryUiState>(
-    initialUiState = CategoryUiState(
-        loadedState = ResellApiState.Loading,
-        listings = emptyList(),
-        filter = ResellFilter(),
-        page = 1,
-        bottomLoading = false,
-        endReached = false
-    )
+) : ResellViewModel<CategoryViewModel.CategoryUiState>(
+    initialUiState = savedStateHandle.toRoute<ResellMainScreen.ByCategory>().category.let { category ->
+        CategoryUiState(
+            category = category,
+            loadedState = ResellApiState.Loading,
+            listings = emptyList(),
+            filter = ResellFilter(categoriesSelected = listOf(category)),
+            page = 1,
+            bottomLoading = false,
+            endReached = false
+        )
+    }
 ) {
     data class CategoryUiState(
+        val category: ResellFilter.FilterCategory,
         val loadedState: ResellApiState,
         val listings: List<ListingUi>,
         val filter: ResellFilter,
@@ -57,14 +63,7 @@ class CategoryViewModel @Inject constructor(
         asyncCollect(categoryListings.flatMapLatest { getListingUis(it) }) { listings ->
             applyMutation { copy(listings = listings) }
         }
-
-        val categoryName: String? = savedStateHandle["category"]
-        val category = categoryName?.let { ResellFilter.FilterCategory.valueOf(it) }
-        if (category != null) {
-            val initialFilter = ResellFilter(categoriesSelected = listOf(category))
-            applyMutation { copy(filter = initialFilter) }
-            getPosts(initialFilter)
-        }
+        getPosts(uiStateFlow.value.filter)
     }
 
     fun onListingPressed(listing: Listing) {
@@ -80,9 +79,6 @@ class CategoryViewModel @Inject constructor(
     }
 
     private fun getPosts(filter: ResellFilter) {
-        // Ignore initial call which does not have the category. Avoids race condition
-        if (filter.categoriesSelected.isEmpty()) return
-
         fetchJob?.cancel()
         fetchJob = viewModelScope.launch {
             try {
@@ -137,15 +133,16 @@ class CategoryViewModel @Inject constructor(
     }
 
     fun onFilterChanged(filter: ResellFilter) {
-        if (filter != uiStateFlow.value.filter) {
+        val newFilter = filter.copy(categoriesSelected = listOf(uiStateFlow.value.category))
+        if (newFilter != uiStateFlow.value.filter) {
             applyMutation {
                 copy(
-                    filter = filter,
+                    filter = newFilter,
                     loadedState = ResellApiState.Loading,
                     bottomLoading = false
                 )
             }
-            getPosts(filter)
+            getPosts(newFilter)
         }
     }
 
