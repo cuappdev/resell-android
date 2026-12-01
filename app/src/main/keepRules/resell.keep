@@ -1,0 +1,2 @@
+# Gson maps JSON to API models by field name, so those fields must not be renamed.
+-keep class com.cornellappdev.resell.android.model.** { <fields>; <init>(...); }
