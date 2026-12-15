@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.cornellappdev.resell.android.R
@@ -60,12 +61,15 @@ import com.cornellappdev.resell.android.model.chats.TransactionState
 import com.cornellappdev.resell.android.model.classes.ResellApiResponse
 import com.cornellappdev.resell.android.ui.components.chat.ChatTag
 import com.cornellappdev.resell.android.ui.components.chat.ResellChatScroll
+import com.cornellappdev.resell.android.ui.components.chat.ResellLoadingChatScroll
 import com.cornellappdev.resell.android.ui.components.global.ResellBackButton
+import com.cornellappdev.resell.android.ui.theme.ResellPreview
 import com.cornellappdev.resell.android.ui.theme.ResellPurple
 import com.cornellappdev.resell.android.ui.theme.Secondary
 import com.cornellappdev.resell.android.ui.theme.Style
 import com.cornellappdev.resell.android.ui.theme.Wash
 import com.cornellappdev.resell.android.util.clickableNoIndication
+import com.cornellappdev.resell.android.util.shimmer
 import com.cornellappdev.resell.android.util.singlePhotoPicker
 import com.cornellappdev.resell.android.viewmodel.main.ChatMeetingViewModel
 import com.cornellappdev.resell.android.viewmodel.main.ChatTransactionViewModel
@@ -102,7 +106,11 @@ fun ChatScreen(
 
     when (chatUiState.currentChat) {
         is ResellApiResponse.Pending -> {
-            // TODO
+            ChatLoadingContent(
+                title = chatUiState.title,
+                otherName = chatUiState.otherName,
+                onBackPressed = chatViewModel::onBackPressed,
+            )
         }
 
         is ResellApiResponse.Error -> {
@@ -247,6 +255,66 @@ private fun ChatLoadedContent(
             }
         )
     }
+}
+
+@Composable
+private fun ChatLoadingContent(
+    title: String,
+    otherName: String,
+    onBackPressed: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        ChatHeader(
+            confirmedMeeting = null,
+            onBackPressed = onBackPressed,
+            title = title,
+            otherName = otherName,
+            onViewPressed = {},
+        )
+        ResellLoadingChatScroll(modifier = Modifier.weight(1f))
+        ChatLoadingFooter()
+    }
+}
+
+@Composable
+private fun ChatLoadingFooter() {
+    val insets = WindowInsets.systemBars.asPaddingValues()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = insets.calculateBottomPadding())
+            .padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 20.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_image),
+            contentDescription = null,
+            tint = Color.Gray,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .shimmer()
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun ChatLoadingContentPreview() = ResellPreview {
+    ChatLoadingContent(
+        title = "Capybara Plush",
+        otherName = "Ryan",
+        onBackPressed = {},
+    )
 }
 
 @Composable

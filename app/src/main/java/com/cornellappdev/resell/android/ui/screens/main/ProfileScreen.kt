@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.model.classes.ResellApiResponse
+import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.ui.components.global.ResellListingsScroll
 import com.cornellappdev.resell.android.ui.components.global.ResellLoadingListingScroll
 import com.cornellappdev.resell.android.ui.components.profile.ProfileEmptyState
@@ -41,6 +42,7 @@ fun ProfileScreen(
             shopName = uiState.shopName,
             vendorName = uiState.vendorName,
             bio = uiState.bio,
+            loading = uiState.loadedState == ResellApiState.Loading,
             selectedTab = uiState.profileTab,
             leftIcon = R.drawable.ic_settings,
             rightIcon = R.drawable.ic_calendar,
@@ -92,7 +94,7 @@ fun ProfileScreen(
                 ProfileViewModel.ProfileTab.ARCHIVE -> {
                     when (uiState.archiveListings) {
                         is ResellApiResponse.Pending -> {
-
+                            ResellLoadingListingScroll()
                         }
 
                         is ResellApiResponse.Error -> {

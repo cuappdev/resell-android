@@ -55,7 +55,7 @@ fun NotificationCard(
 ) {
     Row(
         modifier = modifier
-            .height(83.dp)
+            .height(76.dp)
             .fillMaxWidth()
             .background(if (unread) ResellPurpleWash else Color.White)
             .clickable(onClick = onClick)
@@ -107,7 +107,7 @@ fun SwipeableNotificationCard(
     onClick: () -> Unit,
 ) {
     val swipeOffset = remember { Animatable(0f) }
-    val heightAnimatable = remember { Animatable(83f) }
+    val heightAnimatable = remember { Animatable(76f) }
     val sizeAnimatable = remember { Animatable(24f) }
     val maxSwipeOffset = 250.dp.value // Maximum swipe distance for revealing the archive option
     val minSwipeVelocity = 1000f
@@ -154,7 +154,7 @@ fun SwipeableNotificationCard(
     ) {
         Box(
             modifier = Modifier
-                .size(83.dp)
+                .size(76.dp)
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_unread_message),
