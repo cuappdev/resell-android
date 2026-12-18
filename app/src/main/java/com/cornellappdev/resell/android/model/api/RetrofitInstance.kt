@@ -14,7 +14,7 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.Authenticator
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
-import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONObject
 import retrofit2.Retrofit
@@ -58,7 +58,7 @@ class RetrofitInstance @Inject constructor(
         }
 
         val response = chain.proceed(requestBuilder.build())
-        val responseBody = response.body?.string() // Read the response body
+        val responseBody = response.body.string() // Read the response body
 
         if (!response.isSuccessful) {
             // Log the error response body for debugging
@@ -77,7 +77,7 @@ class RetrofitInstance @Inject constructor(
         }
 
         response.newBuilder()
-            .body(ResponseBody.create(response.body?.contentType(), responseBody ?: ""))
+            .body(responseBody.toResponseBody(response.body.contentType()))
             .build()
     }
 

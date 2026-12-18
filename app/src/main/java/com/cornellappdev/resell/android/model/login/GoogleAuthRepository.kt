@@ -106,14 +106,14 @@ class GoogleAuthRepository @Inject constructor(
     }
 
     /**
-     * Returns the email of the signed in user, or null if not signed in.
+     * Returns the email of the signed-in user, or null if not signed in.
      *
      * Firebase persists its session across launches, so this is the auto-login check.
      */
     fun signedInEmailOrNull(): String? = firebaseAuth.currentUser?.email
 
     /**
-     * Returns the signed in user's Google profile, or null if not signed in.
+     * Returns the signed-in user's Google profile, or null if not signed in.
      */
     fun profileOrNull(): GoogleProfile? {
         cachedProfile?.let { return it }

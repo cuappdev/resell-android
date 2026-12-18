@@ -1,14 +1,6 @@
 package com.cornellappdev.resell.android.model.api
 
 /**
- * The title and body of the notification that will be displayed as a banner.
- */
-data class FcmNotification(
-    val title: String,
-    val body: String
-)
-
-/**
  * Custom data we pass to the notification.
  */
 sealed class NotificationData {

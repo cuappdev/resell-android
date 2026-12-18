@@ -16,11 +16,9 @@
 
     <!-- Common content descriptions -->
     <string name="cd_back">back</string>
-    <string name="cd_back_capitalized">Back</string>
     <string name="cd_exit">exit</string>
     <string name="cd_image">image</string>
     <string name="cd_image_capitalized">Image</string>
-    <string name="cd_search">search</string>
     <string name="cd_search_icon">Search Icon</string>
     <string name="cd_settings">settings</string>
     <string name="cd_filter">Filter</string>

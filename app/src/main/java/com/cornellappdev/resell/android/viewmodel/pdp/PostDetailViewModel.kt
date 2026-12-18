@@ -71,8 +71,6 @@ class PostDetailViewModel @Inject constructor(
         val contactButtonState: ResellTextButtonState = ResellTextButtonState.ENABLED,
         val showContact: Boolean = false,
     ) {
-        val minAspectRatio
-            get() = images.minOfOrNull { it.width.toFloat() / it.height.toFloat() } ?: 1f
 
         val similarImageUrls
             get() = similarItems.map {

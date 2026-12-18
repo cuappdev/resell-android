@@ -31,7 +31,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -318,7 +317,8 @@ class ChatRepository @Inject constructor(
                 val newMessages = cluster.messages.toMutableList()
                 cluster.messages.forEach { messageData ->
                     val lastCal = Calendar.getInstance().apply { time = lastTimestamp.toDate() }
-                    val messageCal = Calendar.getInstance().apply { time = messageData.timestamp.toDate() }
+                    val messageCal =
+                        Calendar.getInstance().apply { time = messageData.timestamp.toDate() }
 
                     if (lastCal.get(Calendar.DAY_OF_MONTH) != messageCal.get(Calendar.DAY_OF_MONTH)
                         || lastCal.get(Calendar.MONTH) != messageCal.get(Calendar.MONTH)
@@ -538,23 +538,6 @@ class ChatRepository @Inject constructor(
         )
     }
 
-
-    suspend fun sendAvailability(
-        selfIsBuyer: Boolean,
-        listingId: String,
-        myId: String,
-        otherId: String,
-        availability: AvailabilityDocument,
-        chatId: String,
-    ) = sendGenericMessage(
-        selfIsBuyer = selfIsBuyer,
-        listingId = listingId,
-        myId = myId,
-        otherId = otherId,
-        imageUrls = listOf(),
-        availability = availability,
-        chatId = chatId
-    )
 
     suspend fun sendProposalUpdate(
         selfIsBuyer: Boolean,

@@ -111,7 +111,7 @@ class ChatMeetingViewModel @Inject constructor(
         val canPropose = chatData?.confirmedMeeting() == null
 
         viewModelScope.launch {
-            // Grey out everything but the overlap between both people's saved availability.
+            // Gray out everything but the overlap between both people's saved availability.
             val overlapTimes = try {
                 val myId = userInfoRepository.getUserId()
                 if (myId == null) {
@@ -194,7 +194,7 @@ class ChatMeetingViewModel @Inject constructor(
     }
 
     /**
-     * @param saleCompleted Once the sale is complete the meeting can't be cancelled, which keeps a
+     * @param saleCompleted Once the sale is complete the meeting can't be canceled, which keeps a
      * chat to a single transaction.
      */
     fun onMeetingStateClicked(meetingInfo: MeetingInfo, isSelf: Boolean, saleCompleted: Boolean) {
