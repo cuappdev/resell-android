@@ -7,7 +7,6 @@ import retrofit2.HttpException
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import java.util.TimeZone
@@ -29,14 +28,6 @@ fun Timestamp.toDateString(): String {
     return dateFormat.format(date)
 }
 
-fun LocalDateTime.convertToFirestoreTimestamp(): Timestamp {
-    // Convert LocalDateTime to Instant using UTC-5 offset
-    //  For some reason this became -4 after backend refactor? Should be -5
-    val instant = this.toInstant(ZoneOffset.ofHours(-4))
-
-    // Create Firestore Timestamp from Instant
-    return Timestamp(instant.epochSecond, instant.nano)
-}
 fun Throwable.isUsernameTakenError(): Boolean =
     this is HttpException && code() == 409 &&
         response()?.errorBody()?.string()?.contains("username", ignoreCase = true) == true
@@ -45,10 +36,5 @@ fun Throwable.isUsernameTakenError(): Boolean =
  * Pops the back stack but ignores taps during a transition and never pops last destination.
  */
 fun NavController.popBackStackSafely(): Boolean =
-    if (previousBackStackEntry != null &&
-        currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
-    ) {
-        popBackStack()
-    } else {
-        false
-    }
+    previousBackStackEntry != null &&
+            currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED && popBackStack()

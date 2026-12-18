@@ -57,7 +57,7 @@ class ChatTransactionViewModel @Inject constructor(
         val transactionBannerInfo: TransactionInfo?
             get() = activeTransaction?.let { transaction ->
                 if (!transaction.completed) {
-                    // If the meeting was cancelled, don't show the transaction prompt.
+                    // If the meeting was canceled, don't show the transaction prompt.
                     if (confirmedMeeting == null) return@let null
                     // Only show after meeting time has passed
                     if (Date().before(transaction.transactionDate)) return@let null

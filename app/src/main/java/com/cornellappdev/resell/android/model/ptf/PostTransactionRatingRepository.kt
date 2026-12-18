@@ -15,9 +15,6 @@ import javax.inject.Singleton
 class PostTransactionRatingRepository @Inject constructor(
     private val retrofitInstance: RetrofitInstance
 ) {
-    suspend fun getTransactionByPostId(postId: String): Transaction {
-        return retrofitInstance.transactionApi.getTransactionByPostId(postId).transaction
-    }
 
     suspend fun getTransactionById(id: String): Transaction {
         return retrofitInstance.transactionApi.getTransactionById(id).transaction

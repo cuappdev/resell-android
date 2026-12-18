@@ -49,11 +49,6 @@ class ResellPostRepository @Inject constructor(
 
     private var recentBitmaps: List<ImageBitmap>? = null
 
-    suspend fun getPostsByPage(page: Int): List<Post> {
-        val posts = retrofitInstance.postsApi.getPosts(page = page).posts
-        return posts
-    }
-
     suspend fun getFilteredPosts(filter: ResellFilter, page: Int = 1, limit: Int = 10): List<Post> {
         return retrofitInstance.postsApi.getFilteredPosts(filter.toFilterRequest(), page = page, size = limit).posts
     }

@@ -93,14 +93,13 @@ fun RootSheetOverlay(
                     TwoButtonSheet()
                 }
 
-                else -> {}
             }
 
             // Bottom padding to account for bottom bars.
             with(density) {
                 Spacer(
                     modifier = Modifier.padding(
-                        bottom = BottomSheetDefaults.windowInsets.getBottom(
+                        bottom = BottomSheetDefaults.modalWindowInsets.getBottom(
                             density
                         ).toDp()
                     )

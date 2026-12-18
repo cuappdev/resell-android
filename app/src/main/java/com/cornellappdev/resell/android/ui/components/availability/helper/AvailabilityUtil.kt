@@ -79,7 +79,7 @@ fun List<LocalDateTime>.mapToGrid(dates: List<LocalDate>): List<BooleanArray> {
 }
 
 /**
- * Greys out every cell where [unavailableGrid] is true, so only cells left white/normal
+ * Grays out every cell where [unavailableGrid] is true, so only cells left white/normal
  * represent times available to both parties.
  */
 fun DrawScope.drawUnavailableCells(unavailableGrid: List<BooleanArray>, rectWidth: Float, rectHeight: Float) {

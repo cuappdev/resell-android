@@ -156,12 +156,12 @@ private fun SelectableGrid(
         val rectHeight = size.height / height
 
         /**
-         * We don't want to subdivide the grid too much vertically or it will be overwhelming
+         * We don't want to subdivide the grid too much vertically, or it will be overwhelming
          * for the user. So we only show half of the vertical grid cells, unless they are filled
          * in.
          */
 
-        // Grey out cells not available to both parties, before the border/selection layers.
+        // Gray out cells not available to both parties, before the border/selection layers.
         unavailableGrid?.let { drawUnavailableCells(it, rectWidth, rectHeight) }
 
         // Draw border
