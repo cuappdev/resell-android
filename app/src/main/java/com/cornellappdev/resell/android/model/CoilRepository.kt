@@ -1,6 +1,7 @@
 package com.cornellappdev.resell.android.model
 
 import android.content.Context
+import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,9 +26,22 @@ import javax.inject.Singleton
 class CoilRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    // TODO Make sure this doesn't cause OOM with too many images. Maybe put a size limit?
-    private val urlMap =
-        ConcurrentHashMap<String, MutableStateFlow<ResellApiResponse<ImageBitmap>>>()
+    /**
+     * Image states by URL, evicting least recently used past [MAX_CACHE_BYTES] of bitmaps.
+     * Evicted images reload on next request, usually from Coil's cache.
+     */
+    private val imageCache = object : LruCache<String, Entry>(MAX_CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Entry): Int = value.bytes
+    }
+
+    /**
+     * [bytes] is fixed per entry because LruCache requires a stable size; a new entry is put
+     * once the bitmap loads.
+     */
+    private class Entry(
+        val state: MutableStateFlow<ResellApiResponse<ImageBitmap>>,
+        val bytes: Int = 0,
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -41,7 +54,11 @@ class CoilRepository @Inject constructor(
      */
     fun imageState(imageUrl: String): StateFlow<ResellApiResponse<ImageBitmap>> {
         // A new image starts out as an error, so that loading it is the same as retrying it.
-        val state = urlMap.getOrPut(imageUrl) { MutableStateFlow(ResellApiResponse.Error) }
+        val state = synchronized(imageCache) {
+            imageCache.get(imageUrl)?.state
+                ?: MutableStateFlow<ResellApiResponse<ImageBitmap>>(ResellApiResponse.Error)
+                    .also { imageCache.put(imageUrl, Entry(it)) }
+        }
         // compareAndSet so that only one of several callers starts the load.
         if (state.compareAndSet(ResellApiResponse.Error, ResellApiResponse.Pending)) {
             load(imageUrl, state)
@@ -56,11 +73,24 @@ class CoilRepository @Inject constructor(
 
         scope.launch {
             val drawable = context.imageLoader.execute(imageRequest).drawable
-            state.value = if (drawable == null) {
-                ResellApiResponse.Error
-            } else {
-                ResellApiResponse.Success(drawable.toBitmap().asImageBitmap())
+            if (drawable == null) {
+                state.value = ResellApiResponse.Error
+                return@launch
+            }
+            val bitmap = drawable.toBitmap()
+            state.value = ResellApiResponse.Success(bitmap.asImageBitmap())
+            // Re-put to count the bitmap's size, unless evicted or replaced while loading.
+            synchronized(imageCache) {
+                if (imageCache.get(imageUrl)?.state === state) {
+                    imageCache.put(imageUrl, Entry(state, bitmap.allocationByteCount))
+                }
             }
         }
+    }
+
+    private companion object {
+        /** 1/8 of the heap, per Android's bitmap cache guidance. */
+        val MAX_CACHE_BYTES = (Runtime.getRuntime().maxMemory() / 8)
+            .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     }
 }
