@@ -27,6 +27,7 @@ import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.ui.components.global.ResellBackButton
 import com.cornellappdev.resell.android.ui.components.global.ResellTag
+import com.cornellappdev.resell.android.ui.components.global.notifications.ResellLoadingNotificationsScroll
 import com.cornellappdev.resell.android.ui.components.global.notifications.ResellNotificationsScroll
 import com.cornellappdev.resell.android.ui.theme.Padding
 import com.cornellappdev.resell.android.ui.theme.Style
@@ -58,11 +59,18 @@ fun NotificationsHubScreen(
             onBackPressed = inAppNotificationViewModel::onBackPressed
         )
 
+        val loading = notificationsHubUiState.loadedState == ResellApiState.Loading
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (notificationsHubUiState.categorizedNotifications.isEmpty()) 128.dp else 0.dp),
-            verticalArrangement = Arrangement.Center
+                .padding(
+                    bottom = if (!loading && notificationsHubUiState.categorizedNotifications.isEmpty()) {
+                        128.dp
+                    } else {
+                        0.dp
+                    }
+                ),
+            verticalArrangement = if (loading) Arrangement.Top else Arrangement.Center
         ) {
             when (notificationsHubUiState.loadedState) {
                 is ResellApiState.Success -> {
@@ -97,7 +105,7 @@ fun NotificationsHubScreen(
                     }
                 }
 
-                is ResellApiState.Loading -> {}
+                is ResellApiState.Loading -> ResellLoadingNotificationsScroll()
 
                 is ResellApiState.Error -> {}
             }
