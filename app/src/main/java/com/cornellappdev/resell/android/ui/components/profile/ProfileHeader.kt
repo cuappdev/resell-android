@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cornellappdev.resell.android.R
+import com.cornellappdev.resell.android.ui.components.global.ResellLoadingPill
 import com.cornellappdev.resell.android.ui.components.global.ResellTabBar
 import com.cornellappdev.resell.android.ui.components.main.ProfilePictureView
 import com.cornellappdev.resell.android.ui.theme.IconInactive
@@ -44,6 +45,7 @@ fun ProfileHeader(
     rightIconDescription: String? = null,
     onLeftPressed: () -> Unit = {},
     onRightPressed: () -> Unit = {},
+    loading: Boolean = false,
 ) {
     Column(
         modifier = Modifier
@@ -92,18 +94,31 @@ fun ProfileHeader(
             }
         }
 
-        Text(
-            text = shopName,
-            modifier = Modifier.padding(top = 12.dp),
-            style = Style.heading3
-        )
+        if (loading) {
+            ResellLoadingPill(
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .size(width = 120.dp, height = 24.dp) // height based on 20.sp
+            )
+            ResellLoadingPill(
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .size(width = 72.dp, height = 20.dp) // height based on 16.sp
+            )
+        } else {
+            Text(
+                text = shopName,
+                modifier = Modifier.padding(top = 12.dp),
+                style = Style.heading3
+            )
 
-        Text(
-            text = vendorName,
-            modifier = Modifier.padding(top = 4.dp),
-            style = Style.body2,
-            color = Secondary
-        )
+            Text(
+                text = vendorName,
+                modifier = Modifier.padding(top = 4.dp),
+                style = Style.body2,
+                color = Secondary
+            )
+        }
 
         if (bio.isNotBlank()) {
             Text(
@@ -151,6 +166,22 @@ private fun ProfileHeaderPreview() = ResellPreview {
         onTabSelected = {},
         leftIcon = R.drawable.ic_settings,
         rightIcon = R.drawable.ic_calendar,
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileHeaderLoadingPreview() = ResellPreview {
+    ProfileHeader(
+        imageUrl = "",
+        shopName = "",
+        vendorName = "",
+        bio = "",
+        selectedTab = ProfileViewModel.ProfileTab.SHOP,
+        onTabSelected = {},
+        leftIcon = R.drawable.ic_settings,
+        rightIcon = R.drawable.ic_calendar,
+        loading = true,
     )
 }
 

@@ -53,11 +53,11 @@ fun MessageCard(
 ) {
     Row(
         modifier = modifier
-            .height(64.dp)
+            .height(76.dp)
             .fillMaxWidth()
             .background(Color.White)
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 11.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box {

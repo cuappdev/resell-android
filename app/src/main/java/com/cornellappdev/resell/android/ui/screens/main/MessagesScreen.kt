@@ -31,6 +31,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.cornellappdev.resell.android.R
 import com.cornellappdev.resell.android.model.classes.ResellApiState
 import com.cornellappdev.resell.android.ui.components.chat.messages.MessageTag
+import com.cornellappdev.resell.android.ui.components.chat.messages.ResellLoadingMessagesScroll
 import com.cornellappdev.resell.android.ui.components.chat.messages.ResellMessagesScroll
 import com.cornellappdev.resell.android.ui.theme.Padding
 import com.cornellappdev.resell.android.ui.theme.Style
@@ -67,11 +68,15 @@ fun MessagesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = if (chatUiState.loadedEmpty) 128.dp else 0.dp),
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = if (chatUiState.loadedState == ResellApiState.Loading) {
+                Arrangement.Top
+            } else {
+                Arrangement.Center
+            }
         ) {
             when (chatUiState.loadedState) {
                 ResellApiState.Loading -> {
-                    // TODO Loading State
+                    ResellLoadingMessagesScroll()
                 }
 
                 ResellApiState.Error -> {
